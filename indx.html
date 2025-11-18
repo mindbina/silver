@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحلیل حساسیت نقره | تحلیلگر اقتصادی</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700&display=swap');
+        body { font-family: 'Vazirmatn', 'Tahoma', sans-serif; }
+        /* تنظیمات اسکرول بار برای زیبایی */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- آیکون‌ها ---
+        const Icons = {
+            Calculator: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>,
+            Dollar: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-gray-400 absolute left-2 top-3"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+            Chart: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-gray-400 absolute left-2 top-3"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+            Settings: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        };
+
+        // --- کامپوننت اصلی ---
+        const SilverApp = () => {
+            // متغیرهای حالت (State)
+            const [baseSilverPrice, setBaseSilverPrice] = useState(52);
+            const [baseDollarPrice, setBaseDollarPrice] = useState(112700);
+            
+            const [startDollar, setStartDollar] = useState(135000);
+            const [dollarStep, setDollarStep] = useState(-5000);
+            const [dollarCount, setDollarCount] = useState(10);
+
+            const [startSilver, setStartSilver] = useState(34);
+            const [silverStep, setSilverStep] = useState(2);
+            const [silverCount, setSilverCount] = useState(12);
+
+            const KG_TO_OUNCE = 32.1507; // ضریب تبدیل ثابت
+
+            // ساخت محورهای جدول
+            const dollarAxis = useMemo(() => {
+                return Array.from({ length: dollarCount }, (_, i) => startDollar + (i * dollarStep));
+            }, [startDollar, dollarStep, dollarCount]);
+
+            const silverAxis = useMemo(() => {
+                return Array.from({ length: silverCount }, (_, i) => startSilver + (i * silverStep));
+            }, [startSilver, silverStep, silverCount]);
+
+            // محاسبه داده‌ها و پیدا کردن مینیمم/ماکسیمم برای رنگ‌بندی
+            const { tableData, minVal, maxVal } = useMemo(() => {
+                let min = Infinity;
+                let max = -Infinity;
+                const data = [];
+
+                silverAxis.forEach(silver => {
+                    const row = [];
+                    dollarAxis.forEach(dollar => {
+                        const pricePerKgUSD = silver * KG_TO_OUNCE;
+                        const finalPriceToman = pricePerKgUSD * dollar;
+                        
+                        if (finalPriceToman < min) min = finalPriceToman;
+                        if (finalPriceToman > max) max = finalPriceToman;
+                        
+                        row.push(finalPriceToman);
+                    });
+                    data.push(row);
+                });
+
+                return { tableData: data, minVal: min, maxVal: max };
+            }, [dollarAxis, silverAxis]);
+
+            // تابع تولید رنگ (سبز -> زرد -> قرمز)
+            const getBackgroundColor = (value) => {
+                if (maxVal === minVal) return 'rgb(255, 255, 255)';
+                const ratio = (value - minVal) / (maxVal - minVal);
+                // 120 = سبز، 0 = قرمز
+                const hue = (1 - ratio) * 120; 
+                return `hsl(${hue}, 85%, 85%)`; // تنظیم غلظت رنگ
+            };
+
+            const formatNumber = (num) => Math.round(num).toLocaleString('fa-IR');
+
+            return (
+                <div dir="rtl" className="min-h-screen pb-10 text-gray-800">
+                    {/* هدر سایت */}
+                    <header className="bg-gradient-to-r from-teal-800 to-teal-600 text-white p-5 shadow-lg mb-8">
+                        <div className="container mx-auto flex justify-between items-center">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 p-2 rounded-lg"><Icons.Calculator /></div>
+                                <div>
+                                    <h1 className="text-3xl font-bold">تحلیل حساسیت نقره</h1>
+                                    <p className="text-teal-100 text-sm mt-1">محاسبه قیمت شمش یک کیلویی (تومان)</p>
+                                </div>
+                            </div>
+                            <div className="text-left text-xs md:text-sm bg-black/20 p-2 rounded hidden sm:block">
+                                نسخه: ۱.۰<br/>
+                                ضریب تبدیل: ۳۲.۱۵۰۷
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="container mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        
+                        {/* ستون تنظیمات (چپ) */}
+                        <div className="lg:col-span-3 space-y-6">
+                            {/* باکس مفروضات */}
+                            <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+                                <div className="flex items-center gap-2 mb-6 text-teal-800 border-b pb-3">
+                                    <Icons.Settings />
+                                    <h2 className="font-bold text-lg">مفروضات پایه</h2>
+                                </div>
+                                <div className="space-y-5">
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">دلار (تومان)</label>
+                                        <div className="relative">
+                                            <input 
+                                                type="number" 
+                                                value={baseDollarPrice}
+                                                onChange={(e) => setBaseDollarPrice(Number(e.target.value))}
+                                                className="w-full p-3 pl-10 border-2 border-gray-200 rounded-xl focus:border-teal-500 focus:ring-0 transition outline-none font-mono text-left text-lg"
+                                            />
+                                            <Icons.Dollar />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">اونس جهانی (دلار)</label>
+                                        <div className="relative">
+                                            <input 
+                                                type="number" 
+                                                value={baseSilverPrice}
+                                                onChange={(e) => setBaseSilverPrice(Number(e.target.value))}
+                                                className="w-full p-3 pl-10 border-2 border-gray-200 rounded-xl focus:border-teal-500 focus:ring-0 transition outline-none font-mono text-left text-lg"
+                                            />
+                                            <Icons.Chart />
+                                        </div>
+                                    </div>
+                                    <div className="bg-teal-50 p-4 rounded-xl border border-teal-100 mt-2">
+                                        <div className="text-sm text-teal-800 mb-1">قیمت لحظه‌ای شمش ۱ کیلویی:</div>
+                                        <div className="text-2xl font-bold text-teal-700 text-center">
+                                            {formatNumber((baseSilverPrice * KG_TO_OUNCE) * baseDollarPrice)} <span className="text-sm font-normal">تومان</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* باکس تنظیمات محورها */}
+                            <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+                                <h2 className="font-bold text-lg text-gray-700 mb-4 pb-2 border-b">تنظیمات جدول</h2>
+                                
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-xs font-bold text-gray-400 block mb-2">محور دلار (افقی)</label>
+                                        <div className="flex gap-2">
+                                            <div className="flex-1">
+                                                <span className="text-[10px] text-gray-400">شروع</span>
+                                                <input type="number" value={startDollar} onChange={(e) => setStartDollar(Number(e.target.value))} className="w-full p-2 border rounded-lg text-sm text-center font-mono"/>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] text-gray-400">گام</span>
+                                                <input type="number" value={dollarStep} onChange={(e) => setDollarStep(Number(e.target.value))} className="w-full p-2 border rounded-lg text-sm text-center font-mono"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <hr className="border-dashed"/>
+                                    <div>
+                                        <label className="text-xs font-bold text-gray-400 block mb-2">محور اونس (عمودی)</label>
+                                        <div className="flex gap-2">
+                                            <div className="flex-1">
+                                                <span className="text-[10px] text-gray-400">شروع</span>
+                                                <input type="number" value={startSilver} onChange={(e) => setStartSilver(Number(e.target.value))} className="w-full p-2 border rounded-lg text-sm text-center font-mono"/>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] text-gray-400">گام</span>
+                                                <input type="number" value={silverStep} onChange={(e) => setSilverStep(Number(e.target.value))} className="w-full p-2 border rounded-lg text-sm text-center font-mono"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* جدول تحلیل حساسیت (راست/وسط) */}
+                        <div className="lg:col-span-9">
+                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+                                <div className="p-4 bg-gray-50 border-b flex justify-between items-center">
+                                    <h3 className="font-bold text-gray-700">جدول تحلیل حساسیت دو متغیره</h3>
+                                    <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded border border-yellow-200">اعداد به تومان هستند</span>
+                                </div>
+                                
+                                <div className="overflow-x-auto">
+                                    <div className="min-w-max p-6">
+                                        {/* عنوان محور افقی */}
+                                        <div className="text-center mb-2 font-bold text-gray-500 text-sm">قیمت دلار (تومان)</div>
+                                        
+                                        <table className="w-full border-collapse text-center text-sm font-mono">
+                                            <thead>
+                                                <tr>
+                                                    {/* گوشه جدول */}
+                                                    <th className="p-3 bg-teal-900 text-white rounded-tl-xl border-2 border-white shadow-sm w-20 relative">
+                                                        <div className="text-[10px] absolute top-1 right-1">اونس</div>
+                                                        <div className="text-[10px] absolute bottom-1 left-1">دلار</div>
+                                                        <div className="w-full h-[1px] bg-white/30 rotate-45 absolute top-1/2 left-0"></div>
+                                                    </th>
+                                                    {/* هدرهای دلار */}
+                                                    {dollarAxis.map((dollar, index) => (
+                                                        <th key={index} className="p-3 bg-teal-50 text-teal-900 border border-white font-bold text-sm min-w-[100px]">
+                                                            {dollar.toLocaleString('fa-IR')}
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {silverAxis.map((silver, rowIndex) => (
+                                                    <tr key={rowIndex}>
+                                                        {/* هدرهای اونس */}
+                                                        <td className="p-3 bg-teal-50 text-teal-900 border border-white font-bold text-sm sticky right-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
+                                                            {silver}
+                                                        </td>
+                                                        {/* سلول‌های داده */}
+                                                        {tableData[rowIndex].map((val, colIndex) => (
+                                                            <td 
+                                                                key={colIndex} 
+                                                                className="p-3 border border-white transition-transform hover:scale-105 hover:shadow-lg cursor-pointer hover:z-20 text-xs md:text-sm font-medium text-gray-700"
+                                                                style={{ backgroundColor: getBackgroundColor(val) }}
+                                                                title={`دلار: ${dollarAxis[colIndex].toLocaleString()} | اونس: ${silver}`}
+                                                            >
+                                                                {formatNumber(val)}
+                                                            </td>
+                                                        ))}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                        {/* عنوان محور عمودی - برای راهنما */}
+                                        <div className="absolute right-2 top-1/2 -rotate-90 text-xs text-gray-400 font-bold hidden">قیمت اونس جهانی</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        // رندر کردن برنامه
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SilverApp />);
+    </script>
+</body>
+</html>
